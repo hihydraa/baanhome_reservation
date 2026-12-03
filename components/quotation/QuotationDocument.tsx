@@ -10,9 +10,9 @@ const BUSINESS = {
   facebook: "https://www.facebook.com/atbaanhome",
   phone: "098-342-5545",
   taxId: "3-4099-0001-724-3",
-  bankName: "ธนาคารกรุงไทย จำกัด (มหาชน)",
+  bankName: "ธนาคารกรุงไทย จำกัด (มหาชน) สาขายางตลาด",
   accountName: "นางวนิดา ชาวสามทอง",
-  accountNumber: "662-3-99543-9",
+  accountNumber: "985-4-39468-9",
 };
 
 export type QuotationLineItem = {
