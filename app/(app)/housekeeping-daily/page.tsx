@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { DailySheetActions } from "@/components/housekeeping/DailySheetActions";
 import { EditCleaningButton } from "@/components/housekeeping/EditCleaningButton";
+import { DeleteCleaningButton } from "@/components/housekeeping/DeleteCleaningButton";
 import { CLEANING_TYPE_LABELS } from "@/lib/housekeeping";
 import { summarizeCleaning } from "@/lib/cleaning-summary";
 import { SUPPLY_ITEMS, TRACKED_ITEMS, roomShortName, roomSizeOf } from "@/lib/housekeeping";
@@ -205,20 +206,23 @@ export default async function HousekeepingDailyPage({
                     {r.editedByName && <span className="block text-xs text-ink-400">แก้ไขโดย {r.editedByName}</span>}
                   </TableCell>
                   <TableCell className="print:hidden">
-                    <EditCleaningButton
-                      rooms={rooms}
-                      maxDate={todayStr}
-                      record={{
-                        id: r.id,
-                        resourceId: r.resourceId,
-                        type: r.type,
-                        serviceDate: toDateOnlyString(r.serviceDate),
-                        ledgerDate: toDateOnlyString(r.ledgerDate),
-                        items: r.items.map((i) => ({ name: i.name, quantity: i.quantity })),
-                        notes: r.notes ?? "",
-                        repairNote: r.repairNote ?? "",
-                      }}
-                    />
+                    <div className="flex items-center gap-1">
+                      <EditCleaningButton
+                        rooms={rooms}
+                        maxDate={todayStr}
+                        record={{
+                          id: r.id,
+                          resourceId: r.resourceId,
+                          type: r.type,
+                          serviceDate: toDateOnlyString(r.serviceDate),
+                          ledgerDate: toDateOnlyString(r.ledgerDate),
+                          items: r.items.map((i) => ({ name: i.name, quantity: i.quantity })),
+                          notes: r.notes ?? "",
+                          repairNote: r.repairNote ?? "",
+                        }}
+                      />
+                      {!isHousekeeper && !isAuditor && <DeleteCleaningButton id={r.id} />}
+                    </div>
                   </TableCell>
                 </TableRow>
               );

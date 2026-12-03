@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireSession, zodErrorResponse, errorResponse } from "@/lib/api-helpers";
+import { requireSession, requireWriteAccess, zodErrorResponse, errorResponse } from "@/lib/api-helpers";
 import { cleaningRecordUpdateSchema } from "@/lib/validators";
 import { parseDateOnly, todayDateOnly } from "@/lib/dates";
 import { TRACKED_KEYS } from "@/lib/housekeeping";
@@ -66,4 +66,25 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   });
 
   return NextResponse.json(record);
+}
+
+/**
+ * ADMIN/STAFF only (not housekeeping or the auditor) — a mistaken or duplicate entry. Items cascade
+ * with the record; billing for the room/stay is resynced afterward in case a billable service
+ * (bed, pet, late-checkout hours, ...) was recorded only on this record.
+ */
+export async function DELETE(_req: NextRequest, { params }: Params) {
+  const { response } = await requireWriteAccess();
+  if (response) return response;
+
+  const { id } = await params;
+  const existing = await prisma.cleaningRecord.findUnique({ where: { id } });
+  if (!existing) return errorResponse("ไม่พบบันทึก", 404);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.cleaningRecord.delete({ where: { id } });
+    await syncHousekeepingBilling(tx, existing.resourceId, existing.ledgerDate);
+  });
+
+  return NextResponse.json({ ok: true });
 }
