@@ -4,7 +4,7 @@ import { requireSession, requireWriteAccess, zodErrorResponse, errorResponse } f
 import { banquetBookingInputSchema } from "@/lib/validators";
 import { combineDateAndTime, parseDateOnly, formatThaiDate, formatTime, nowBangkok } from "@/lib/dates";
 import { findBanquetConflict } from "@/lib/booking-conflicts";
-import { generateReceiptNumber } from "@/lib/receipt";
+import { withReceiptRetry } from "@/lib/receipt";
 import { logCreatedEntries } from "@/lib/payment-entry-log";
 import { upsertCustomerFromBooking } from "@/lib/customers";
 import { logQuotationChange } from "@/lib/quotation-log";
@@ -63,52 +63,53 @@ export async function POST(req: NextRequest) {
 
   const hasInitialDeposit = !!data.initialPayment && data.initialPayment.amount > 0;
   const paidAt = nowBangkok();
-  const receiptNumber = hasInitialDeposit ? await generateReceiptNumber(prisma, paidAt) : null;
 
-  const booking = await prisma.banquetBooking.create({
-    data: {
-      resourceId: data.resourceId,
-      customerName: data.customerName,
-      phone: data.phone,
-      eventDate,
-      startTime,
-      endTime,
-      eventType: data.eventType,
-      headcount: data.headcount,
-      linkedAccommodations: { connect: data.linkedAccommodationIds.map((id) => ({ id })) },
-      status: data.status,
-      notes: data.notes,
-      discountType: data.discountType,
-      discountValue: data.discountValue,
-      discountNote: data.discountNote || null,
-      createdById: session!.user.id,
-      addons: {
-        create: data.addons.map((a) => ({
-          serviceId: a.serviceId || null,
-          description: a.description,
-          quantity: a.quantity,
-          price: a.price,
-        })),
-      },
-      payment: {
-        create: {
-          entries: hasInitialDeposit
-            ? {
-                create: {
-                  amount: data.initialPayment!.amount,
-                  method: data.initialPayment!.method,
-                  paidAt,
-                  receivedById: session!.user.id,
-                  notes: data.initialPayment!.notes || "มัดจำแรกเข้า",
-                  receiptNumber: receiptNumber!,
-                },
-              }
-            : undefined,
+  const booking = await withReceiptRetry(prisma, paidAt, hasInitialDeposit, (receiptNumber) =>
+    prisma.banquetBooking.create({
+      data: {
+        resourceId: data.resourceId,
+        customerName: data.customerName,
+        phone: data.phone,
+        eventDate,
+        startTime,
+        endTime,
+        eventType: data.eventType,
+        headcount: data.headcount,
+        linkedAccommodations: { connect: data.linkedAccommodationIds.map((id) => ({ id })) },
+        status: data.status,
+        notes: data.notes,
+        discountType: data.discountType,
+        discountValue: data.discountValue,
+        discountNote: data.discountNote || null,
+        createdById: session!.user.id,
+        addons: {
+          create: data.addons.map((a) => ({
+            serviceId: a.serviceId || null,
+            description: a.description,
+            quantity: a.quantity,
+            price: a.price,
+          })),
+        },
+        payment: {
+          create: {
+            entries: hasInitialDeposit
+              ? {
+                  create: {
+                    amount: data.initialPayment!.amount,
+                    method: data.initialPayment!.method,
+                    paidAt,
+                    receivedById: session!.user.id,
+                    notes: data.initialPayment!.notes || "มัดจำแรกเข้า",
+                    receiptNumber: receiptNumber!,
+                  },
+                }
+              : undefined,
+          },
         },
       },
-    },
-    include: { resource: true, addons: true, payment: { include: { entries: true } }, linkedAccommodations: true },
-  });
+      include: { resource: true, addons: true, payment: { include: { entries: true } }, linkedAccommodations: true },
+    })
+  );
 
   await logCreatedEntries(prisma, booking.payment?.entries ?? [], session!.user);
 

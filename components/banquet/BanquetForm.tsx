@@ -163,24 +163,28 @@ export function BanquetForm({
     const url = value.id ? `/api/banquet-bookings/${value.id}` : "/api/banquet-bookings";
     const method = value.id ? "PATCH" : "POST";
 
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...(value.id ? value : { ...value, initialPayment: initialDeposit }), customerDetails: customerDetailsPayload(details) }),
-    });
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...(value.id ? value : { ...value, initialPayment: initialDeposit }), customerDetails: customerDetailsPayload(details) }),
+      });
 
-    setSaving(false);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "เกิดข้อผิดพลาด กรุณาลองใหม่");
+        return;
+      }
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "เกิดข้อผิดพลาด กรุณาลองใหม่");
-      return;
+      const saved = await res.json();
+      showToast(value.id ? "บันทึกการจองห้องจัดเลี้ยงสำเร็จ" : "จองห้องจัดเลี้ยงสำเร็จ");
+      router.push(`/banquet/${saved.id}`);
+      router.refresh();
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setSaving(false);
     }
-
-    const saved = await res.json();
-    showToast(value.id ? "บันทึกการจองห้องจัดเลี้ยงสำเร็จ" : "จองห้องจัดเลี้ยงสำเร็จ");
-    router.push(`/banquet/${saved.id}`);
-    router.refresh();
   }
 
   return (

@@ -75,23 +75,28 @@ export function BookingListTable({ rows, canCancel }: { rows: BookingListRow[]; 
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const res = await fetch("/api/accommodation-bookings/bulk-cancel", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: chosen.map((r) => r.id), reason }),
-    });
-    setLoading(false);
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? `ยกเลิกไม่สำเร็จ (${res.status})`);
-      return;
+    try {
+      const res = await fetch("/api/accommodation-bookings/bulk-cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: chosen.map((r) => r.id), reason }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? `ยกเลิกไม่สำเร็จ (${res.status})`);
+        return;
+      }
+      const body = await res.json();
+      setOpen(false);
+      setSelected(new Set());
+      setReason("");
+      showToast(`ยกเลิกแล้ว ${body.cancelled} ห้อง — บันทึกไว้ในประวัติการยกเลิก/ลบ`);
+      router.refresh();
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setLoading(false);
     }
-    const body = await res.json();
-    setOpen(false);
-    setSelected(new Set());
-    setReason("");
-    showToast(`ยกเลิกแล้ว ${body.cancelled} ห้อง — บันทึกไว้ในประวัติการยกเลิก/ลบ`);
-    router.refresh();
   }
 
   if (rows.length === 0) {

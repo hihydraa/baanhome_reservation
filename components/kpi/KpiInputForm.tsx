@@ -26,19 +26,24 @@ export function KpiInputForm({ month, initial, updatedBy }: { month: string; ini
     e.preventDefault();
     setSaving(true);
     setError(null);
-    const res = await fetch("/api/kpi-inputs", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ month, banquetCost: toNum(cost), restaurantGp: toNum(gp), evaluationPct: toNum(evalPct) }),
-    });
-    setSaving(false);
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? `บันทึกไม่สำเร็จ (${res.status})`);
-      return;
+    try {
+      const res = await fetch("/api/kpi-inputs", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ month, banquetCost: toNum(cost), restaurantGp: toNum(gp), evaluationPct: toNum(evalPct) }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? `บันทึกไม่สำเร็จ (${res.status})`);
+        return;
+      }
+      showToast("บันทึกตัวเลข KPI แล้ว");
+      router.refresh();
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setSaving(false);
     }
-    showToast("บันทึกตัวเลข KPI แล้ว");
-    router.refresh();
   }
 
   return (

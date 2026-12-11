@@ -62,36 +62,40 @@ export function CharterBookingForm({
     setSaving(true);
     setError(null);
 
-    const res = await fetch("/api/accommodation-bookings/bulk", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        scope,
-        customerName,
-        phone,
-        customerDetails: customerDetailsPayload(details),
-        source,
-        checkIn,
-        checkOut,
-        guestCount,
-        status,
-        notes,
-        initialPayment: initialDeposit,
-      }),
-    });
+    try {
+      const res = await fetch("/api/accommodation-bookings/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scope,
+          customerName,
+          phone,
+          customerDetails: customerDetailsPayload(details),
+          source,
+          checkIn,
+          checkOut,
+          guestCount,
+          status,
+          notes,
+          initialPayment: initialDeposit,
+        }),
+      });
 
-    setSaving(false);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "เกิดข้อผิดพลาด กรุณาลองใหม่");
+        return;
+      }
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "เกิดข้อผิดพลาด กรุณาลองใหม่");
-      return;
+      const body = await res.json();
+      showToast(`เหมาสำเร็จ ${body.count} ห้อง`);
+      router.refresh();
+      onSaved?.();
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setSaving(false);
     }
-
-    const body = await res.json();
-    showToast(`เหมาสำเร็จ ${body.count} ห้อง`);
-    router.refresh();
-    onSaved?.();
   }
 
   return (

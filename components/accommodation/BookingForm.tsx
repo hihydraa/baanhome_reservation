@@ -146,23 +146,27 @@ export function AccommodationBookingForm({
     const url = value.id ? `/api/accommodation-bookings/${value.id}` : "/api/accommodation-bookings";
     const method = value.id ? "PATCH" : "POST";
 
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...(value.id ? value : { ...value, initialPayment: initialDeposit }), customerDetails: customerDetailsPayload(details) }),
-    });
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...(value.id ? value : { ...value, initialPayment: initialDeposit }), customerDetails: customerDetailsPayload(details) }),
+      });
 
-    setSaving(false);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "เกิดข้อผิดพลาด กรุณาลองใหม่");
+        return;
+      }
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "เกิดข้อผิดพลาด กรุณาลองใหม่");
-      return;
+      showToast(value.id ? "บันทึกการจองห้องพักสำเร็จ" : "จองห้องพักสำเร็จ");
+      router.refresh();
+      onSaved?.();
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setSaving(false);
     }
-
-    showToast(value.id ? "บันทึกการจองห้องพักสำเร็จ" : "จองห้องพักสำเร็จ");
-    router.refresh();
-    onSaved?.();
   }
 
   return (

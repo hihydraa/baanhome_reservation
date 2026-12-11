@@ -73,31 +73,39 @@ export function UserManager({ users, currentUserId }: { users: UserRow[]; curren
     const url = editingUser ? `/api/users/${editingUser.id}` : "/api/users";
     const method = editingUser ? "PATCH" : "POST";
 
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
 
-    setSaving(false);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "เกิดข้อผิดพลาด");
+        return;
+      }
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "เกิดข้อผิดพลาด");
-      return;
+      setOpen(false);
+      router.refresh();
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setSaving(false);
     }
-
-    setOpen(false);
-    router.refresh();
   }
 
   async function handleDelete(id: string) {
     if (!confirm("ยืนยันการลบผู้ใช้นี้?")) return;
-    const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
-    if (res.ok) router.refresh();
-    else {
-      const body = await res.json().catch(() => ({}));
-      alert(body.error ?? "ลบไม่สำเร็จ");
+    try {
+      const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
+      if (res.ok) router.refresh();
+      else {
+        const body = await res.json().catch(() => ({}));
+        alert(body.error ?? "ลบไม่สำเร็จ");
+      }
+    } catch {
+      alert("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
     }
   }
 

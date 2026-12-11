@@ -25,21 +25,26 @@ export function AdminDeleteBookingButton({ endpoint, redirectTo }: { endpoint: s
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const res = await fetch(endpoint, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason }),
-    });
-    setLoading(false);
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? `ลบการจองไม่สำเร็จ (${res.status})`);
-      return;
+    try {
+      const res = await fetch(endpoint, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? `ลบการจองไม่สำเร็จ (${res.status})`);
+        return;
+      }
+      setOpen(false);
+      showToast("ลบการจองแล้ว — บันทึกไว้ในประวัติการยกเลิก/ลบ");
+      router.push(redirectTo);
+      router.refresh();
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setLoading(false);
     }
-    setOpen(false);
-    showToast("ลบการจองแล้ว — บันทึกไว้ในประวัติการยกเลิก/ลบ");
-    router.push(redirectTo);
-    router.refresh();
   }
 
   return (

@@ -21,3 +21,32 @@ export async function generateReceiptNumber(client: ClientWithEntries, paidAt: D
   const count = await client.paymentEntry.count({ where: { paidAt: { gte: dayStart, lt: dayEnd } } });
   return `RC${dayStr}-${String(count + 1).padStart(3, "0")}`;
 }
+
+/** True for a Prisma unique-constraint violation (P2002) — used to detect a raced receipt number. */
+export function isReceiptNumberCollision(err: unknown): boolean {
+  return typeof err === "object" && err !== null && "code" in err && (err as { code: string }).code === "P2002";
+}
+
+/**
+ * Runs `run` with a freshly generated receipt number, retrying once if two concurrent requests
+ * raced to the same number (P2002 on receiptNumber). Pass `hasDeposit: false` when there's no
+ * deposit to record — `run` gets `null` and is tried once, since nothing unique is being inserted.
+ */
+export async function withReceiptRetry<T>(
+  client: ClientWithEntries,
+  paidAt: Date,
+  hasDeposit: boolean,
+  run: (receiptNumber: string | null) => Promise<T>
+): Promise<T> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const receiptNumber = hasDeposit ? await generateReceiptNumber(client, paidAt) : null;
+    try {
+      return await run(receiptNumber);
+    } catch (err) {
+      if (hasDeposit && isReceiptNumberCollision(err) && attempt === 0) continue;
+      throw err;
+    }
+  }
+  // Unreachable — the loop above always returns or throws.
+  throw new Error("withReceiptRetry: exhausted retries unexpectedly");
+}

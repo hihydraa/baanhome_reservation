@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireWriteAccess, zodErrorResponse, errorResponse } from "@/lib/api-helpers";
 import { paymentEntryInputSchema } from "@/lib/validators";
 import { combineDateWithNowTime } from "@/lib/dates";
-import { generateReceiptNumber } from "@/lib/receipt";
+import { isReceiptNumberCollision, withReceiptRetry } from "@/lib/receipt";
 import { logPaymentEntryChange, snapshotEntry } from "@/lib/payment-entry-log";
 
 type Params = { params: Promise<{ paymentId: string }> };
@@ -53,31 +53,18 @@ export async function POST(req: NextRequest, { params }: Params) {
       return entry;
     });
 
-  const isReceiptCollision = (err: unknown) =>
-    typeof err === "object" && err !== null && "code" in err && (err as { code: string }).code === "P2002";
-
   // A staff-provided receipt number is used as-is; a collision is a real duplicate, not raced.
   if (data.receiptNumber) {
     try {
       const entry = await createLogged(data.receiptNumber);
       return NextResponse.json(entry, { status: 201 });
     } catch (err) {
-      if (isReceiptCollision(err)) return errorResponse("เลขที่ใบเสร็จนี้ถูกใช้ไปแล้ว กรุณาระบุเลขอื่น", 409);
+      if (isReceiptNumberCollision(err)) return errorResponse("เลขที่ใบเสร็จนี้ถูกใช้ไปแล้ว กรุณาระบุเลขอื่น", 409);
       throw err;
     }
   }
 
-  // Otherwise auto-generate the per-day sequence; retry once if a concurrent submission raced us to it.
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const receiptNumber = await generateReceiptNumber(prisma, paidAt);
-    try {
-      const entry = await createLogged(receiptNumber);
-      return NextResponse.json(entry, { status: 201 });
-    } catch (err) {
-      if (isReceiptCollision(err) && attempt === 0) continue;
-      throw err;
-    }
-  }
-
-  return errorResponse("เกิดข้อผิดพลาด กรุณาลองใหม่", 500);
+  // Otherwise auto-generate the per-day sequence; retries once if a concurrent submission raced us to it.
+  const entry = await withReceiptRetry(prisma, paidAt, true, (receiptNumber) => createLogged(receiptNumber!));
+  return NextResponse.json(entry, { status: 201 });
 }

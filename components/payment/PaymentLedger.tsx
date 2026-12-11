@@ -124,31 +124,35 @@ export function PaymentLedger({
     const url = editingEntry ? `/api/payments/entries/${editingEntry.id}` : `/api/payments/${paymentId}/entries`;
     const method = editingEntry ? "PATCH" : "POST";
 
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        amount: form.amount === "" ? 0 : Number(form.amount),
-        method: form.method,
-        paidAt: form.paidAt,
-        receivedById: form.receivedById || null,
-        notes: form.notes,
-        receiptNumber: form.receiptNumber.trim() || undefined,
-        ...(editingEntry ? { reason: form.reason } : {}),
-      }),
-    });
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: form.amount === "" ? 0 : Number(form.amount),
+          method: form.method,
+          paidAt: form.paidAt,
+          receivedById: form.receivedById || null,
+          notes: form.notes,
+          receiptNumber: form.receiptNumber.trim() || undefined,
+          ...(editingEntry ? { reason: form.reason } : {}),
+        }),
+      });
 
-    setSaving(false);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "เกิดข้อผิดพลาด กรุณาลองใหม่");
+        return;
+      }
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "เกิดข้อผิดพลาด กรุณาลองใหม่");
-      return;
+      setDialogOpen(false);
+      showToast(editingEntry ? "แก้ไขรายการชำระเงินสำเร็จ" : "บันทึกการรับชำระเงินสำเร็จ");
+      router.refresh();
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setSaving(false);
     }
-
-    setDialogOpen(false);
-    showToast(editingEntry ? "แก้ไขรายการชำระเงินสำเร็จ" : "บันทึกการรับชำระเงินสำเร็จ");
-    router.refresh();
   }
 
   function openDeleteDialog(entry: PaymentEntryValue) {
@@ -162,20 +166,25 @@ export function PaymentLedger({
     if (!deletingEntry) return;
     setDeleting(true);
     setDeleteError(null);
-    const res = await fetch(`/api/payments/entries/${deletingEntry.id}`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason: deleteReason }),
-    });
-    setDeleting(false);
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setDeleteError(body.error ?? `ลบรายการไม่สำเร็จ (${res.status})`);
-      return;
+    try {
+      const res = await fetch(`/api/payments/entries/${deletingEntry.id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: deleteReason }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setDeleteError(body.error ?? `ลบรายการไม่สำเร็จ (${res.status})`);
+        return;
+      }
+      setDeletingEntry(null);
+      showToast("ลบรายการชำระเงินแล้ว — บันทึกไว้ในประวัติ");
+      router.refresh();
+    } catch {
+      setDeleteError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setDeleting(false);
     }
-    setDeletingEntry(null);
-    showToast("ลบรายการชำระเงินแล้ว — บันทึกไว้ในประวัติ");
-    router.refresh();
   }
 
   return (

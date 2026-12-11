@@ -5,7 +5,7 @@ import { requireSession, requireWriteAccess, zodErrorResponse, errorResponse } f
 import { accommodationBookingInputSchema } from "@/lib/validators";
 import { parseDateOnly, nowBangkok } from "@/lib/dates";
 import { findAccommodationConflict } from "@/lib/booking-conflicts";
-import { generateReceiptNumber } from "@/lib/receipt";
+import { withReceiptRetry } from "@/lib/receipt";
 import { logCreatedEntries } from "@/lib/payment-entry-log";
 import { logQuotationChange } from "@/lib/quotation-log";
 import { statusLogRows } from "@/lib/booking-status-log";
@@ -59,59 +59,60 @@ export async function POST(req: NextRequest) {
 
   const hasInitialDeposit = !!data.initialPayment && data.initialPayment.amount > 0;
   const paidAt = nowBangkok();
-  const receiptNumber = hasInitialDeposit ? await generateReceiptNumber(prisma, paidAt) : null;
 
   // The id is chosen up front so the status history row commits in the same transaction as the booking.
   const bookingId = crypto.randomUUID();
-  const [booking] = await prisma.$transaction([
-    prisma.accommodationBooking.create({
-    data: {
-      id: bookingId,
-      resourceId: data.resourceId,
-      customerName: data.customerName,
-      phone: data.phone,
-      source: data.source,
-      checkIn,
-      checkOut,
-      guestCount: data.guestCount,
-      roomPrice: data.roomPrice ?? null,
-      status: data.status,
-      notes: data.notes,
-      discountType: data.discountType,
-      discountValue: data.discountValue,
-      discountNote: data.discountNote || null,
-      createdById: session!.user.id,
-      addons: {
-        create: data.addons.map((a) => ({
-          serviceId: a.serviceId || null,
-          description: a.description,
-          quantity: a.quantity,
-          price: a.price,
-        })),
-      },
-      payment: {
-        create: {
-          entries: hasInitialDeposit
-            ? {
-                create: {
-                  amount: data.initialPayment!.amount,
-                  method: data.initialPayment!.method,
-                  paidAt,
-                  receivedById: session!.user.id,
-                  notes: data.initialPayment!.notes || "มัดจำแรกเข้า",
-                  receiptNumber: receiptNumber!,
-                },
-              }
-            : undefined,
+  const [booking] = await withReceiptRetry(prisma, paidAt, hasInitialDeposit, (receiptNumber) =>
+    prisma.$transaction([
+      prisma.accommodationBooking.create({
+        data: {
+          id: bookingId,
+          resourceId: data.resourceId,
+          customerName: data.customerName,
+          phone: data.phone,
+          source: data.source,
+          checkIn,
+          checkOut,
+          guestCount: data.guestCount,
+          roomPrice: data.roomPrice ?? null,
+          status: data.status,
+          notes: data.notes,
+          discountType: data.discountType,
+          discountValue: data.discountValue,
+          discountNote: data.discountNote || null,
+          createdById: session!.user.id,
+          addons: {
+            create: data.addons.map((a) => ({
+              serviceId: a.serviceId || null,
+              description: a.description,
+              quantity: a.quantity,
+              price: a.price,
+            })),
+          },
+          payment: {
+            create: {
+              entries: hasInitialDeposit
+                ? {
+                    create: {
+                      amount: data.initialPayment!.amount,
+                      method: data.initialPayment!.method,
+                      paidAt,
+                      receivedById: session!.user.id,
+                      notes: data.initialPayment!.notes || "มัดจำแรกเข้า",
+                      receiptNumber: receiptNumber!,
+                    },
+                  }
+                : undefined,
+            },
+          },
         },
-      },
-    },
-    include: { resource: true, addons: true, payment: { include: { entries: true } } },
-    }),
-    prisma.bookingStatusLog.createMany({
-      data: statusLogRows({ bookingIds: [bookingId], fromStatus: null, toStatus: data.status, user: session!.user }),
-    }),
-  ]);
+        include: { resource: true, addons: true, payment: { include: { entries: true } } },
+      }),
+      prisma.bookingStatusLog.createMany({
+        data: statusLogRows({ bookingIds: [bookingId], fromStatus: null, toStatus: data.status, user: session!.user }),
+      }),
+    ])
+  );
 
   await logCreatedEntries(prisma, booking.payment?.entries ?? [], session!.user);
 
