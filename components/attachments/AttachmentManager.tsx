@@ -92,12 +92,16 @@ export function AttachmentManager({
       return;
     }
     setConfirmingDeleteId(null);
-    const res = await fetch(`/api/attachments/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setAttachments((prev) => prev.filter((a) => a.id !== id));
-      showToast("ลบไฟล์แนบแล้ว");
-    } else {
-      showToast("ลบไฟล์ไม่สำเร็จ");
+    try {
+      const res = await fetch(`/api/attachments/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setAttachments((prev) => prev.filter((a) => a.id !== id));
+        showToast("ลบไฟล์แนบแล้ว");
+      } else {
+        showToast("ลบไฟล์ไม่สำเร็จ", "error");
+      }
+    } catch {
+      showToast("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", "error");
     }
   }
 

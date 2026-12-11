@@ -129,52 +129,67 @@ export function RoomCard({
 
   async function handleStatusChange(value: string) {
     setStatusSaving(true);
-    const res = await fetch(`/api/resources/${resource.id}/housekeeping-status`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ housekeepingStatus: value }),
-    });
-    setStatusSaving(false);
-    if (res.ok) {
-      showToast("อัปเดตสถานะห้องแล้ว");
-      refresh();
-    } else {
-      const body = await res.json().catch(() => ({}));
-      showToast(body.error ?? `อัปเดตสถานะห้องไม่สำเร็จ (${res.status})`);
+    try {
+      const res = await fetch(`/api/resources/${resource.id}/housekeeping-status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ housekeepingStatus: value }),
+      });
+      if (res.ok) {
+        showToast("อัปเดตสถานะห้องแล้ว");
+        refresh();
+      } else {
+        const body = await res.json().catch(() => ({}));
+        showToast(body.error ?? `อัปเดตสถานะห้องไม่สำเร็จ (${res.status})`, "error");
+      }
+    } catch {
+      showToast("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", "error");
+    } finally {
+      setStatusSaving(false);
     }
   }
 
   async function handleExtend() {
     if (!b) return;
     setExtending(true);
-    const res = await fetch(`/api/accommodation-bookings/${b.id}/extend`, { method: "POST" });
-    setExtending(false);
-    if (res.ok) {
-      showToast("บันทึกพักต่อ +1 คืนแล้ว");
-      refresh();
-    } else {
-      const body = await res.json().catch(() => ({}));
-      showToast(body.error ?? "พักต่อไม่สำเร็จ");
+    try {
+      const res = await fetch(`/api/accommodation-bookings/${b.id}/extend`, { method: "POST" });
+      if (res.ok) {
+        showToast("บันทึกพักต่อ +1 คืนแล้ว");
+        refresh();
+      } else {
+        const body = await res.json().catch(() => ({}));
+        showToast(body.error ?? "พักต่อไม่สำเร็จ", "error");
+      }
+    } catch {
+      showToast("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", "error");
+    } finally {
+      setExtending(false);
     }
   }
 
   async function handleAddService() {
     if (!b || !addServiceId) return;
     setAddingService(true);
-    const res = await fetch(`/api/accommodation-bookings/${b.id}/addons`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ serviceId: addServiceId, quantity: Number(addServiceQty) || 1 }),
-    });
-    setAddingService(false);
-    if (res.ok) {
-      showToast("เพิ่มบริการเสริมแล้ว");
-      setAddServiceId("");
-      setAddServiceQty("1");
-      refresh();
-    } else {
-      const body = await res.json().catch(() => ({}));
-      showToast(body.error ?? "เพิ่มบริการเสริมไม่สำเร็จ");
+    try {
+      const res = await fetch(`/api/accommodation-bookings/${b.id}/addons`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ serviceId: addServiceId, quantity: Number(addServiceQty) || 1 }),
+      });
+      if (res.ok) {
+        showToast("เพิ่มบริการเสริมแล้ว");
+        setAddServiceId("");
+        setAddServiceQty("1");
+        refresh();
+      } else {
+        const body = await res.json().catch(() => ({}));
+        showToast(body.error ?? "เพิ่มบริการเสริมไม่สำเร็จ", "error");
+      }
+    } catch {
+      showToast("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", "error");
+    } finally {
+      setAddingService(false);
     }
   }
 
