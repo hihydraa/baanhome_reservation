@@ -7,6 +7,7 @@ import { toDateOnlyString } from "@/lib/dates";
 import { accommodationExpectedTotal } from "@/lib/payment-calc";
 import { AccommodationBookingForm, type AccommodationPaymentLedgerProps } from "@/components/accommodation/BookingForm";
 import { DeleteBookingButton } from "@/components/accommodation/DeleteBookingButton";
+import { ChangeRoomDialog } from "@/components/accommodation/ChangeRoomDialog";
 import { AttachmentManager } from "@/components/attachments/AttachmentManager";
 import { listAttachments } from "@/lib/attachments";
 import { QuotationLogList } from "@/components/banquet/QuotationLogList";
@@ -97,7 +98,19 @@ export default async function AccommodationDetailPage({
           <ArrowLeft className="h-4 w-4" />
           กลับไปรายการจองห้องพัก
         </Link>
-        {session?.user.role === "ADMIN" && <DeleteBookingButton id={booking.id} redirectTo="/accommodation" />}
+        <div className="flex items-center gap-2">
+          {booking.status !== "CANCELLED" && (
+            <ChangeRoomDialog
+              bookingId={booking.id}
+              currentResourceId={booking.resourceId}
+              currentResourceName={booking.resource.name}
+              currentRoomPrice={booking.roomPrice != null ? Number(booking.roomPrice) : 0}
+              nights={nights}
+              resources={resources.map((r) => ({ ...r, price: r.price != null ? Number(r.price) : null }))}
+            />
+          )}
+          {session?.user.role === "ADMIN" && <DeleteBookingButton id={booking.id} redirectTo="/accommodation" />}
+        </div>
       </div>
 
       <div>

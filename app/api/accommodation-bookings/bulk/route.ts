@@ -16,7 +16,8 @@ const CHARTER_SCOPE_LABELS: Record<string, string> = {
   ALL: "เหมาทั้งหมด",
 };
 
-/** Charters every accommodation resource in the chosen zone (or the whole property) for one customer. */
+/** Books several accommodation resources at once for one customer — either every room in a
+ *  chosen zone ("เหมา") or an explicit list of rooms picked by staff ("เลือกหลายห้องเอง"). */
 export async function POST(req: NextRequest) {
   const { session, response } = await requireWriteAccess();
   if (response) return response;
@@ -29,13 +30,22 @@ export async function POST(req: NextRequest) {
   const checkIn = parseDateOnly(data.checkIn);
   const checkOut = parseDateOnly(data.checkOut);
 
-  const resources = await prisma.resource.findMany({
-    where: {
-      type: "ACCOMMODATION",
-      ...(data.scope === "ALL" ? {} : { zone: data.scope }),
-    },
-    orderBy: [{ zone: "asc" }, { sortOrder: "asc" }],
-  });
+  const resources = data.resourceIds
+    ? await prisma.resource.findMany({
+        where: { id: { in: data.resourceIds }, type: "ACCOMMODATION" },
+        orderBy: [{ zone: "asc" }, { sortOrder: "asc" }],
+      })
+    : await prisma.resource.findMany({
+        where: {
+          type: "ACCOMMODATION",
+          ...(data.scope === "ALL" ? {} : { zone: data.scope }),
+        },
+        orderBy: [{ zone: "asc" }, { sortOrder: "asc" }],
+      });
+
+  if (data.resourceIds && resources.length !== data.resourceIds.length) {
+    return errorResponse("ไม่พบห้องบางห้องที่เลือก กรุณาลองใหม่", 400);
+  }
 
   if (resources.length === 0) {
     return errorResponse("ไม่พบห้องพักในกลุ่มที่เลือก", 400);
@@ -54,7 +64,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const scopeLabel = CHARTER_SCOPE_LABELS[data.scope] ?? data.scope;
+  const scopeLabel = data.scope ? CHARTER_SCOPE_LABELS[data.scope] ?? data.scope : "เลือกหลายห้อง";
   const anchorRoomName = resources[0].name;
 
   const hasInitialDeposit = !!data.initialPayment && data.initialPayment.amount > 0;

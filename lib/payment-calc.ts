@@ -141,6 +141,10 @@ export function paymentBadgeInfo(paid: number, expectedTotal: number): PaymentBa
   }
 
   const remaining = Math.max(0, expectedTotal - paid);
+  const overpaid = Math.max(0, paid - expectedTotal);
+  if (overpaid > 0.005) {
+    return { label: `ชำระเกิน ${overpaid.toLocaleString("th-TH")} บาท`, variant: "warning", remaining: 0 };
+  }
   if (paid <= 0) return { label: "รอชำระทั้งหมด", variant: "muted", remaining };
   if (remaining <= 0) return { label: "ชำระครบแล้ว", variant: "success", remaining: 0 };
   return { label: `ค้างชำระ ${remaining.toLocaleString("th-TH")} บาท`, variant: "warning", remaining };

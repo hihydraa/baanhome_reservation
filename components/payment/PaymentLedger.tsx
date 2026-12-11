@@ -101,6 +101,7 @@ export function PaymentLedger({
 
   const paid = sumPaid(entries);
   const remaining = Math.max(0, expectedTotal - paid);
+  const overpaid = Math.max(0, paid - expectedTotal);
 
   function openCreateDialog() {
     setEditingEntry(null);
@@ -230,6 +231,15 @@ export function PaymentLedger({
             <div>
               <p className="font-medium">ยังมียอดคงเหลือ {remaining.toLocaleString("th-TH")} บาท</p>
               <p className="text-xs text-amber-700">กรุณาชำระก่อนเช็คอิน หรือภายในวันที่เข้าพัก</p>
+            </div>
+          </div>
+        )}
+        {overpaid > 0 && (
+          <div className="flex items-start gap-2 rounded-md bg-blue-50 px-3 py-2.5 text-sm text-blue-800">
+            <ReceiptText className="mt-0.5 h-4 w-4 shrink-0" />
+            <div>
+              <p className="font-medium">ลูกค้าชำระเกินมา {overpaid.toLocaleString("th-TH")} บาท</p>
+              <p className="text-xs text-blue-700">เช่น หลังลดห้อง — กรุณาคืนเงินส่วนต่างให้ลูกค้า</p>
             </div>
           </div>
         )}

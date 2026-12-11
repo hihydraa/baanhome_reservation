@@ -109,9 +109,11 @@ export const accommodationBookingInputSchema = z
 
 export const accommodationChargeScopeEnum = z.enum(["RESORT", "POOL_VILLA", "ALL"]);
 
+/** Either a whole zone ("เหมา") or an explicit list of rooms ("เลือกหลายห้องเอง") — never both. */
 export const accommodationBulkBookingInputSchema = z
   .object({
-    scope: accommodationChargeScopeEnum,
+    scope: accommodationChargeScopeEnum.optional(),
+    resourceIds: z.array(z.string().min(1)).min(1, "เลือกห้องอย่างน้อย 1 ห้อง").optional(),
     customerName: z.string().min(1, "กรุณากรอกชื่อลูกค้า"),
     phone: z.string().min(1, "กรุณากรอกเบอร์โทรศัพท์"),
     customerDetails: customerDetailsSchema.optional(),
@@ -126,7 +128,19 @@ export const accommodationBulkBookingInputSchema = z
   .refine((b) => b.checkOut > b.checkIn, {
     message: "วันที่เช็คเอาท์ต้องอยู่หลังวันที่เช็คอิน",
     path: ["checkOut"],
+  })
+  .refine((b) => (b.scope != null) !== (b.resourceIds != null), {
+    message: "เลือกโซนที่จะเหมา หรือเลือกห้องเองอย่างใดอย่างหนึ่ง",
+    path: ["scope"],
   });
+
+/** "เปลี่ยนห้อง (อัพเกรด/ลด)" — swap an existing booking onto a different room, same dates.
+ *  roomPrice defaults to the new room's standard rate when left out, but staff can override it
+ *  (e.g. a negotiated upgrade price). */
+export const changeRoomInputSchema = z.object({
+  resourceId: z.string().min(1, "กรุณาเลือกห้องใหม่"),
+  roomPrice: z.coerce.number().min(0).optional().nullable(),
+});
 
 export const banquetBookingInputSchema = z
   .object({
