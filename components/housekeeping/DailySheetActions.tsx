@@ -14,18 +14,23 @@ export function DailySheetActions({ date, reviewedLabel, canReview }: { date: st
 
   async function confirm() {
     setSaving(true);
-    const res = await fetch("/api/housekeeping/day-review", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date }),
-    });
-    setSaving(false);
-    if (res.ok) {
-      showToast("บันทึกการตรวจแล้ว");
-      router.refresh();
-    } else {
-      const body = await res.json().catch(() => ({}));
-      showToast(body.error ?? `บันทึกไม่สำเร็จ (${res.status})`);
+    try {
+      const res = await fetch("/api/housekeeping/day-review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date }),
+      });
+      if (res.ok) {
+        showToast("บันทึกการตรวจแล้ว");
+        router.refresh();
+      } else {
+        const body = await res.json().catch(() => ({}));
+        showToast(body.error ?? `บันทึกไม่สำเร็จ (${res.status})`, "error");
+      }
+    } catch {
+      showToast("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", "error");
+    } finally {
+      setSaving(false);
     }
   }
 

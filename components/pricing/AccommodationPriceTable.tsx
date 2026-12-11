@@ -19,21 +19,26 @@ function PriceRow({ row }: { row: Row }) {
 
   async function save() {
     setSaving(true);
-    const res = await fetch(`/api/resources/${row.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ price: value }),
-    });
-    setSaving(false);
+    try {
+      const res = await fetch(`/api/resources/${row.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ price: value }),
+      });
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      alert(body.error ?? "บันทึกไม่สำเร็จ");
-      return;
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        alert(body.error ?? "บันทึกไม่สำเร็จ");
+        return;
+      }
+
+      showToast(`บันทึกราคา "${row.name}" แล้ว`);
+      router.refresh();
+    } catch {
+      alert("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setSaving(false);
     }
-
-    showToast(`บันทึกราคา "${row.name}" แล้ว`);
-    router.refresh();
   }
 
   return (

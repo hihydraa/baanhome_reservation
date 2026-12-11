@@ -53,30 +53,34 @@ export function BanquetPriceManager({ rows }: { rows: BanquetPriceRow[] }) {
     setSaving(true);
     setError(null);
 
-    const res = await fetch(`/api/resources/${editing.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        roomType,
-        capacity,
-        hourlyPrice,
-        dailyPrice,
-        priceCondition: priceCondition || null,
-        equipment,
-      }),
-    });
+    try {
+      const res = await fetch(`/api/resources/${editing.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          roomType,
+          capacity,
+          hourlyPrice,
+          dailyPrice,
+          priceCondition: priceCondition || null,
+          equipment,
+        }),
+      });
 
-    setSaving(false);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "เกิดข้อผิดพลาด");
+        return;
+      }
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "เกิดข้อผิดพลาด");
-      return;
+      showToast(`บันทึกราคา "${editing.name}" แล้ว`);
+      setEditing(null);
+      router.refresh();
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      setSaving(false);
     }
-
-    showToast(`บันทึกราคา "${editing.name}" แล้ว`);
-    setEditing(null);
-    router.refresh();
   }
 
   return (

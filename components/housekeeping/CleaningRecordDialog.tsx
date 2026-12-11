@@ -89,27 +89,32 @@ export function CleaningRecordDialog({
       ...others.filter((o) => o.name.trim()).map((o) => ({ name: o.name.trim(), category: null, quantity: o.quantity })),
     ];
     setSaving(true);
-    const res = await fetch(isEdit ? `/api/housekeeping/records/${initial.id}` : "/api/housekeeping/records", {
-      method: isEdit ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        resourceId,
-        type,
-        items,
-        notes: notes.trim() || undefined,
-        repairNote: repair.trim() || undefined,
-        ledgerDate: ledgerDate || undefined,
-        ...(isEdit && serviceDate ? { serviceDate } : {}),
-      }),
-    });
-    setSaving(false);
-    if (res.ok) {
-      showToast(isEdit ? "แก้ไขบันทึกแล้ว" : "บันทึกการทำความสะอาดแล้ว");
-      onOpenChange(false);
-      onSaved();
-    } else {
-      const body = await res.json().catch(() => ({}));
-      showToast(body.error ?? `บันทึกไม่สำเร็จ (${res.status})`);
+    try {
+      const res = await fetch(isEdit ? `/api/housekeeping/records/${initial.id}` : "/api/housekeeping/records", {
+        method: isEdit ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          resourceId,
+          type,
+          items,
+          notes: notes.trim() || undefined,
+          repairNote: repair.trim() || undefined,
+          ledgerDate: ledgerDate || undefined,
+          ...(isEdit && serviceDate ? { serviceDate } : {}),
+        }),
+      });
+      if (res.ok) {
+        showToast(isEdit ? "แก้ไขบันทึกแล้ว" : "บันทึกการทำความสะอาดแล้ว");
+        onOpenChange(false);
+        onSaved();
+      } else {
+        const body = await res.json().catch(() => ({}));
+        showToast(body.error ?? `บันทึกไม่สำเร็จ (${res.status})`, "error");
+      }
+    } catch {
+      showToast("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", "error");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -119,15 +124,20 @@ export function CleaningRecordDialog({
       return;
     }
     setSaving(true);
-    const res = await fetch(`/api/housekeeping/records/${initial.id}`, { method: "DELETE" });
-    setSaving(false);
-    if (res.ok) {
-      showToast("ลบบันทึกแล้ว");
-      onOpenChange(false);
-      onSaved();
-    } else {
-      const body = await res.json().catch(() => ({}));
-      showToast(body.error ?? `ลบไม่สำเร็จ (${res.status})`);
+    try {
+      const res = await fetch(`/api/housekeeping/records/${initial.id}`, { method: "DELETE" });
+      if (res.ok) {
+        showToast("ลบบันทึกแล้ว");
+        onOpenChange(false);
+        onSaved();
+      } else {
+        const body = await res.json().catch(() => ({}));
+        showToast(body.error ?? `ลบไม่สำเร็จ (${res.status})`, "error");
+      }
+    } catch {
+      showToast("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", "error");
+    } finally {
+      setSaving(false);
     }
   }
 

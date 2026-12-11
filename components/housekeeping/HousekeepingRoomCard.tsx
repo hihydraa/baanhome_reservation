@@ -49,18 +49,23 @@ export function HousekeepingRoomCard({
 
   async function setStatus(value: HousekeepingRoom["status"]) {
     setSaving(true);
-    const res = await fetch(`/api/resources/${room.id}/housekeeping-status`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ housekeepingStatus: value }),
-    });
-    setSaving(false);
-    if (res.ok) {
-      showToast(`${room.name}: ${HOUSEKEEPING_STATUS_LABELS[value]}`);
-      refresh();
-    } else {
-      const body = await res.json().catch(() => ({}));
-      showToast(body.error ?? `บันทึกไม่สำเร็จ (${res.status})`);
+    try {
+      const res = await fetch(`/api/resources/${room.id}/housekeeping-status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ housekeepingStatus: value }),
+      });
+      if (res.ok) {
+        showToast(`${room.name}: ${HOUSEKEEPING_STATUS_LABELS[value]}`);
+        refresh();
+      } else {
+        const body = await res.json().catch(() => ({}));
+        showToast(body.error ?? `บันทึกไม่สำเร็จ (${res.status})`, "error");
+      }
+    } catch {
+      showToast("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", "error");
+    } finally {
+      setSaving(false);
     }
   }
 
