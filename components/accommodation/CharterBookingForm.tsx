@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,8 @@ import { toDateOnlyString } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 type ChargeScope = "RESORT" | "POOL_VILLA" | "ALL";
+type SelectMode = "ZONE" | "CUSTOM";
+type ResourceOption = { id: string; name: string; zone: string; price: number | null };
 
 const SCOPE_OPTIONS: { value: ChargeScope; label: string }[] = [
   { value: "RESORT", label: "เหมารีสอร์ต" },
@@ -28,12 +30,16 @@ const SCOPE_OPTIONS: { value: ChargeScope; label: string }[] = [
   { value: "ALL", label: "เหมาทั้งหมด" },
 ];
 
+const ZONE_LABELS: Record<string, string> = { RESORT: "รีสอร์ต", POOL_VILLA: "พูลวิลล่า" };
+
 export function CharterBookingForm({
+  resources,
   customers,
   initialCheckIn,
   onSaved,
   onCancel,
 }: {
+  resources: ResourceOption[];
   customers: CustomerOption[];
   initialCheckIn?: string;
   onSaved?: () => void;
@@ -43,7 +49,9 @@ export function CharterBookingForm({
   const { showToast } = useToast();
   const today = toDateOnlyString(new Date());
 
+  const [selectMode, setSelectMode] = useState<SelectMode>("ZONE");
   const [scope, setScope] = useState<ChargeScope>("RESORT");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
   const [details, setDetails] = useState(EMPTY_CUSTOMER_DETAILS);
@@ -57,17 +65,53 @@ export function CharterBookingForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const resourcesByZone = useMemo(() => {
+    const m = new Map<string, ResourceOption[]>();
+    for (const r of resources) {
+      if (!m.has(r.zone)) m.set(r.zone, []);
+      m.get(r.zone)!.push(r);
+    }
+    return m;
+  }, [resources]);
+
+  function toggleRoom(id: string) {
+    setSelectedIds((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleZoneAll(zone: string) {
+    const ids = (resourcesByZone.get(zone) ?? []).map((r) => r.id);
+    const allSelected = ids.length > 0 && ids.every((id) => selectedIds.has(id));
+    setSelectedIds((s) => {
+      const next = new Set(s);
+      for (const id of ids) {
+        if (allSelected) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError(null);
 
+    if (selectMode === "CUSTOM" && selectedIds.size === 0) {
+      setError("กรุณาเลือกห้องอย่างน้อย 1 ห้อง");
+      return;
+    }
+
+    setSaving(true);
     try {
       const res = await fetch("/api/accommodation-bookings/bulk", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          scope,
+          ...(selectMode === "CUSTOM" ? { resourceIds: Array.from(selectedIds) } : { scope }),
           customerName,
           phone,
           customerDetails: customerDetailsPayload(details),
@@ -88,7 +132,7 @@ export function CharterBookingForm({
       }
 
       const body = await res.json();
-      showToast(`เหมาสำเร็จ ${body.count} ห้อง`);
+      showToast(`บันทึกสำเร็จ ${body.count} ห้อง`);
       router.refresh();
       onSaved?.();
     } catch {
@@ -101,25 +145,105 @@ export function CharterBookingForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <Label>เลือกโซนที่ต้องการเหมา</Label>
-        <div className="grid grid-cols-3 gap-2">
-          {SCOPE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setScope(opt.value)}
-              className={cn(
-                "rounded-md border px-3 py-2 text-sm font-medium transition-colors",
-                scope === opt.value
-                  ? "border-gold-500 bg-gold-500 text-forest-900"
-                  : "border-cream-200 text-ink-600 hover:bg-cream-100"
-              )}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <Label>รูปแบบการเลือกห้อง</Label>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectMode("ZONE")}
+            className={cn(
+              "rounded-md border px-3 py-2 text-sm font-medium transition-colors",
+              selectMode === "ZONE"
+                ? "border-gold-500 bg-gold-500 text-forest-900"
+                : "border-cream-200 text-ink-600 hover:bg-cream-100"
+            )}
+          >
+            เหมาเป็นโซน
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectMode("CUSTOM")}
+            className={cn(
+              "rounded-md border px-3 py-2 text-sm font-medium transition-colors",
+              selectMode === "CUSTOM"
+                ? "border-gold-500 bg-gold-500 text-forest-900"
+                : "border-cream-200 text-ink-600 hover:bg-cream-100"
+            )}
+          >
+            เลือกหลายห้องเอง
+          </button>
         </div>
       </div>
+
+      {selectMode === "ZONE" ? (
+        <div className="flex flex-col gap-1.5">
+          <Label>เลือกโซนที่ต้องการเหมา</Label>
+          <div className="grid grid-cols-3 gap-2">
+            {SCOPE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setScope(opt.value)}
+                className={cn(
+                  "rounded-md border px-3 py-2 text-sm font-medium transition-colors",
+                  scope === opt.value
+                    ? "border-gold-500 bg-gold-500 text-forest-900"
+                    : "border-cream-200 text-ink-600 hover:bg-cream-100"
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <Label>เลือกห้อง (ครอบคลุมทั้งรีสอร์ตและพูลวิลล่า)</Label>
+            <span className="text-xs font-medium text-forest-700">เลือกแล้ว {selectedIds.size} ห้อง</span>
+          </div>
+          <div className="flex flex-col gap-3 rounded-md border border-cream-200 bg-white p-3 max-h-64 overflow-y-auto">
+            {[...resourcesByZone.keys()].map((zone) => {
+              const rooms = resourcesByZone.get(zone) ?? [];
+              const allSelected = rooms.length > 0 && rooms.every((r) => selectedIds.has(r.id));
+              return (
+                <div key={zone} className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase text-ink-400">{ZONE_LABELS[zone] ?? zone}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleZoneAll(zone)}
+                      className="text-xs font-medium text-forest-700 hover:underline"
+                    >
+                      {allSelected ? "ล้างทั้งโซน" : "เลือกทั้งโซน"}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                    {rooms.map((r) => (
+                      <label
+                        key={r.id}
+                        className={cn(
+                          "flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm transition-colors",
+                          selectedIds.has(r.id)
+                            ? "border-gold-500 bg-gold-50 text-forest-900"
+                            : "border-cream-200 text-ink-600 hover:bg-cream-100"
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4"
+                          checked={selectedIds.has(r.id)}
+                          onChange={() => toggleRoom(r.id)}
+                        />
+                        {r.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
@@ -203,7 +327,7 @@ export function CharterBookingForm({
         )}
         <Button type="submit" variant="gold" disabled={saving}>
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-          บันทึกการเหมา
+          {selectMode === "CUSTOM" ? "บันทึกการจองหลายห้อง" : "บันทึกการเหมา"}
         </Button>
       </div>
     </form>

@@ -49,7 +49,7 @@ export function BookingFormDialog({
         <Tabs defaultValue="single">
           <TabsList>
             <TabsTrigger value="single">เลือกห้อง</TabsTrigger>
-            <TabsTrigger value="charter">เหมาทั้งโซน</TabsTrigger>
+            <TabsTrigger value="charter">เหมา/เลือกหลายห้อง</TabsTrigger>
           </TabsList>
           <TabsContent value="single">
             <AccommodationBookingForm
@@ -62,6 +62,7 @@ export function BookingFormDialog({
           </TabsContent>
           <TabsContent value="charter">
             <CharterBookingForm
+              resources={resources}
               customers={customers}
               initialCheckIn={initialOverrides?.checkIn}
               onSaved={() => onOpenChange?.(false)}
