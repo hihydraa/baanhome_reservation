@@ -68,6 +68,7 @@ export async function POST(req: NextRequest) {
     prisma.banquetBooking.create({
       data: {
         resourceId: data.resourceId,
+        customRoomName: data.customRoomName || null,
         customerName: data.customerName,
         phone: data.phone,
         eventDate,

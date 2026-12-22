@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ATTACHMENT_ALLOWED_MIME_TYPES, ATTACHMENT_MAX_SIZE_BYTES } from "@/lib/r2";
+import { BANQUET_OTHER_RESOURCE_ID } from "@/lib/banquet-room";
 
 export const bookingSourceEnum = z.enum(["WALK_IN", "AGODA", "PHONE", "LINE_OA", "OTHER"]);
 export const accommodationStatusEnum = z.enum([
@@ -145,6 +146,7 @@ export const changeRoomInputSchema = z.object({
 export const banquetBookingInputSchema = z
   .object({
     resourceId: z.string().min(1, "กรุณาเลือกห้อง"),
+    customRoomName: z.string().trim().max(200, "ชื่อห้อง/สถานที่ยาวเกินไป").optional(),
     eventDate: dateOnly,
     startTime: timeOnly,
     endTime: timeOnly,
@@ -170,6 +172,10 @@ export const banquetBookingInputSchema = z
   .refine((b) => b.endTime > b.startTime, {
     message: "เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม",
     path: ["endTime"],
+  })
+  .refine((b) => b.resourceId !== BANQUET_OTHER_RESOURCE_ID || (b.customRoomName?.length ?? 0) > 0, {
+    message: "กรุณาระบุชื่อห้อง/สถานที่",
+    path: ["customRoomName"],
   });
 
 export const resourcePricingInputSchema = z.object({

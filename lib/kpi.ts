@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { loadPerformance } from "@/lib/performance";
 import { loadPosMonth, type PosMonth } from "@/lib/pos-sheet";
 import { accommodationExpectedTotal, banquetExpectedTotal } from "@/lib/payment-calc";
+import { banquetRoomLabel } from "@/lib/banquet-room";
 import { parseDateOnly, shiftDate, toDateOnlyString, todayDateOnly } from "@/lib/dates";
 import { KPI_DEFS, gradeOf, scorePercent, targetsFor, type Grade, type KpiDef, type KpiKey, type Levels } from "@/lib/kpi-config";
 
@@ -84,7 +85,7 @@ export async function listBigBookings(from: Date, toExclusive: Date): Promise<Bi
   const out: BigBooking[] = [];
   for (const b of banquet) {
     const total = banquetExpectedTotal(b, b.resource, b.addons, { type: b.discountType, value: b.discountValue }).expectedTotal;
-    if (total > BOOKING_MIN_VALUE) out.push({ id: b.id, kind: "BANQUET", place: b.resource.name, customer: b.customerName, date: toDateOnlyString(b.eventDate), total });
+    if (total > BOOKING_MIN_VALUE) out.push({ id: b.id, kind: "BANQUET", place: banquetRoomLabel(b), customer: b.customerName, date: toDateOnlyString(b.eventDate), total });
   }
   const units = new Map<string, { first: (typeof stays)[number]; total: number; rooms: number }>();
   for (const s of stays) {

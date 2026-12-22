@@ -7,6 +7,7 @@ import { findBanquetConflict } from "@/lib/booking-conflicts";
 import { logBanquetCancellation, softDeleteBanquetBooking } from "@/lib/cancellation-log";
 import { upsertCustomerFromBooking } from "@/lib/customers";
 import { buildQuotationSnapshot, diffQuotation, logQuotationChange, stayLine } from "@/lib/quotation-log";
+import { banquetRoomLabel } from "@/lib/banquet-room";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -82,6 +83,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       where: { id },
       data: {
         resourceId: data.resourceId,
+        customRoomName: data.customRoomName || null,
         customerName: data.customerName,
         phone: data.phone,
         eventDate,
@@ -121,7 +123,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const serviceName = new Map(newServices.map((s) => [s.id, s.name]));
   const before = buildQuotationSnapshot({
     ...existing,
-    resource: existing.resource,
+    resource: { ...existing.resource, name: banquetRoomLabel(existing) },
     addons: existing.addons.map((a) => ({
       name: a.service?.name || a.description || "-",
       quantity: a.quantity,
@@ -132,7 +134,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   });
   const after = buildQuotationSnapshot({
     ...booking,
-    resource: newResource,
+    resource: { ...newResource, name: banquetRoomLabel({ customRoomName: data.customRoomName, resource: newResource }) },
     addons: data.addons.map((a) => ({
       name: (a.serviceId && serviceName.get(a.serviceId)) || a.description || "-",
       quantity: a.quantity,
@@ -151,7 +153,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (existing.status !== "CANCELLED" && data.status === "CANCELLED") {
     await logBanquetCancellation({
       bookingId: booking.id,
-      resourceName: existing.resource.name,
+      resourceName: banquetRoomLabel(booking),
       customerName: booking.customerName,
       phone: booking.phone,
       eventDate: booking.eventDate,

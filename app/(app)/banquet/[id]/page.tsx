@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { formatThaiDate, formatTime } from "@/lib/dates";
 import { banquetExpectedTotal } from "@/lib/payment-calc";
+import { banquetRoomLabel } from "@/lib/banquet-room";
 import { BanquetForm, type BanquetPaymentLedgerProps } from "@/components/banquet/BanquetForm";
 import { DeleteBanquetButton } from "@/components/banquet/DeleteBanquetButton";
 import { AttachmentManager } from "@/components/attachments/AttachmentManager";
@@ -57,6 +58,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
   const initial = {
     id: booking.id,
     resourceId: booking.resourceId,
+    customRoomName: booking.customRoomName ?? "",
     customerName: booking.customerName,
     phone: booking.phone ?? "",
     eventDate: booking.eventDate.toISOString().slice(0, 10),
@@ -119,7 +121,7 @@ export default async function BanquetDetailPage({ params }: { params: Promise<{ 
 
       <div>
         <h1 className="text-xl font-semibold text-forest-800">
-          {booking.resource.name} — {booking.customerName}
+          {banquetRoomLabel(booking)} — {booking.customerName}
         </h1>
         <p className="text-sm text-ink-400">
           สร้างโดย {booking.createdBy?.name ?? "-"} เมื่อ {booking.createdAt.toLocaleString("th-TH")}

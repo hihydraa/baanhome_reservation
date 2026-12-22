@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { formatThaiDate, formatTime } from "@/lib/dates";
+import { banquetRoomLabel } from "@/lib/banquet-room";
 
 export async function logAccommodationCancellation(params: {
   bookingId: string;
@@ -124,7 +125,7 @@ export async function softDeleteBanquetBooking(id: string, reason: string, by: D
         action: "DELETE",
         bookingType: "BANQUET",
         bookingId: booking.id,
-        resourceName: booking.resource.name,
+        resourceName: banquetRoomLabel(booking),
         customerName: booking.customerName,
         phone: booking.phone ?? undefined,
         bookingPeriod: `${formatThaiDate(booking.eventDate)} ${formatTime(booking.startTime)}-${formatTime(booking.endTime)}`,
