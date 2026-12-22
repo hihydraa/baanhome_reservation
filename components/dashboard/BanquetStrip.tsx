@@ -49,6 +49,7 @@ export function BanquetStrip({
                         </Badge>
                       </div>
                       <div className="truncate text-ink-600">{b.customerName}</div>
+                      {b.customRoomName && <div className="truncate text-ink-400">{b.customRoomName}</div>}
                     </>
                   );
                   if (readOnly) {

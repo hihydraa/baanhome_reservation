@@ -3,6 +3,7 @@ import { monthGrid, parseDateOnly, todayDateOnly, toDateOnlyString } from "@/lib
 import { BanquetToolbar } from "@/components/banquet/BanquetToolbar";
 import { HourlyTimeline } from "@/components/banquet/HourlyTimeline";
 import { MonthCalendar } from "@/components/banquet/MonthCalendar";
+import { banquetRoomLabel } from "@/lib/banquet-room";
 
 export default async function BanquetPage({
   searchParams,
@@ -49,7 +50,7 @@ export default async function BanquetPage({
   for (const b of monthBookings) {
     const key = toDateOnlyString(b.eventDate);
     const list = bookingsByDay.get(key) ?? [];
-    list.push({ id: b.id, customerName: b.customerName, resourceName: b.resource.name });
+    list.push({ id: b.id, customerName: b.customerName, resourceName: banquetRoomLabel(b) });
     bookingsByDay.set(key, list);
   }
 

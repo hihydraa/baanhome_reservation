@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { rangesOverlap } from "@/lib/conflict";
+import { BANQUET_OTHER_RESOURCE_ID } from "@/lib/banquet-room";
 
 export async function findBanquetConflict(params: {
   resourceId: string;
@@ -8,6 +9,10 @@ export async function findBanquetConflict(params: {
   endTime: Date;
   excludeBookingId?: string;
 }) {
+  // The "other venue" placeholder is shared by unrelated one-off locations, so overlapping
+  // bookings on it aren't a real double-booking — staff judge that for themselves.
+  if (params.resourceId === BANQUET_OTHER_RESOURCE_ID) return null;
+
   const dayStart = new Date(params.eventDate);
   const dayEnd = new Date(params.eventDate);
   dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);

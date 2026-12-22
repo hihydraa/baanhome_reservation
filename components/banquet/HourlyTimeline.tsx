@@ -94,7 +94,9 @@ export function HourlyTimeline({
                       {formatTime(b.startTime)}-{formatTime(b.endTime)}
                     </p>
                     <p className="truncate opacity-90">{b.customerName}</p>
-                    <p className="truncate opacity-75">{BANQUET_EVENT_TYPE_LABELS[b.eventType]}</p>
+                    <p className="truncate opacity-75">
+                      {b.customRoomName ? b.customRoomName : BANQUET_EVENT_TYPE_LABELS[b.eventType]}
+                    </p>
                   </Link>
                 );
               })}

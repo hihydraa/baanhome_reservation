@@ -266,6 +266,9 @@ model BanquetBooking {
   eventType            BanquetEventType       @default(MEETING)
   headcount            Int                    @default(1)
   foodService          String?
+  /// Set only when resourceId points at the "ห้องจัดเลี้ยงอื่นๆ (ระบุชื่อเอง)" placeholder room —
+  /// the venue name staff typed in instead of picking one of the catalogued banquet rooms.
+  customRoomName       String?
   linkedAccommodations AccommodationBooking[] @relation("LinkedAccommodation")
   status               BanquetStatus          @default(RESERVED)
   notes                String?

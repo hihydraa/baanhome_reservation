@@ -7,6 +7,7 @@ import { projectText } from "@/lib/quotation-project";
 import { QuotationDocument } from "@/components/quotation/QuotationDocument";
 import { QuotationLogList } from "@/components/banquet/QuotationLogList";
 import { extractVat, quotationTotals } from "@/lib/payment-calc";
+import { banquetRoomLabel } from "@/lib/banquet-room";
 
 export default async function QuotationPage({
   params,
@@ -57,7 +58,7 @@ export default async function QuotationPage({
 
   const lineItems = [
     ...(roomTotal > 0
-      ? [{ id: "room", description: `ค่าห้องจัดเลี้ยง ${booking.resource.name}`, quantity: 1, unitPrice: roomTotal, amount: roomTotal }]
+      ? [{ id: "room", description: `ค่าห้องจัดเลี้ยง ${banquetRoomLabel(booking)}`, quantity: 1, unitPrice: roomTotal, amount: roomTotal }]
       : []),
     ...quotedStays.map((st) => ({ ...st, amount: st.quantity * st.unitPrice })),
     ...booking.addons.map((a) => ({
@@ -74,7 +75,7 @@ export default async function QuotationPage({
   const issueDate = formatThaiDate(todayDateOnly());
 
   const quotationNumber = `QT${formatShortThaiDate(booking.eventDate).replace(/-/g, "")}-${booking.id.slice(-5).toUpperCase()}`;
-  const projectLine = `${formatShortThaiDate(booking.eventDate)} ${formatTime(booking.startTime)} ห้อง ${booking.resource.name} ${booking.headcount} ท่าน`;
+  const projectLine = `${formatShortThaiDate(booking.eventDate)} ${formatTime(booking.startTime)} ห้อง ${banquetRoomLabel(booking)} ${booking.headcount} ท่าน`;
 
   const project = projectText(query.project, projectLine, booking.notes);
 

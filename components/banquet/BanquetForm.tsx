@@ -23,6 +23,7 @@ import { useToast } from "@/components/ui/toast-provider";
 import { BANQUET_EVENT_TYPE_LABELS, BANQUET_STATUS_LABELS } from "@/lib/labels";
 import { toDateOnlyString } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { BANQUET_OTHER_RESOURCE_ID } from "@/lib/banquet-room";
 
 type ResourceOption = { id: string; name: string; hourlyPrice: number | null; dailyPrice: number | null };
 type AccommodationOption = { id: string; label: string };
@@ -37,6 +38,7 @@ const TIME_SLOT_PRESETS = [
 export type BanquetFormValue = {
   id?: string;
   resourceId: string;
+  customRoomName: string;
   customerName: string;
   phone: string;
   eventDate: string;
@@ -57,6 +59,7 @@ export type BanquetFormValue = {
 export function defaultBanquetFormValue(overrides?: Partial<BanquetFormValue>): BanquetFormValue {
   return {
     resourceId: "",
+    customRoomName: "",
     customerName: "",
     phone: "",
     eventDate: toDateOnlyString(new Date()),
@@ -192,7 +195,14 @@ export function BanquetForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2 flex flex-col gap-1.5">
           <Label>ห้องจัดเลี้ยง</Label>
-          <Select required value={value.resourceId} onChange={(e) => setValue({ ...value, resourceId: e.target.value })}>
+          <Select
+            required
+            value={value.resourceId}
+            onChange={(e) => {
+              const resourceId = e.target.value;
+              setValue({ ...value, resourceId, customRoomName: resourceId === BANQUET_OTHER_RESOURCE_ID ? value.customRoomName : "" });
+            }}
+          >
             <option value="">เลือกห้อง</option>
             {resources.map((r) => (
               <option key={r.id} value={r.id}>
@@ -201,6 +211,18 @@ export function BanquetForm({
             ))}
           </Select>
         </div>
+
+        {value.resourceId === BANQUET_OTHER_RESOURCE_ID && (
+          <div className="col-span-2 flex flex-col gap-1.5">
+            <Label>ชื่อห้อง/สถานที่ (ระบุเอง)</Label>
+            <Input
+              required
+              placeholder="เช่น สวนหน้าบ้าน, ลานริมน้ำ"
+              value={value.customRoomName}
+              onChange={(e) => setValue({ ...value, customRoomName: e.target.value })}
+            />
+          </div>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <Label>ชื่อลูกค้า/ผู้ติดต่อ</Label>

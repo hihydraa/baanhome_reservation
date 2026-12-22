@@ -9,6 +9,7 @@ import {
   BANQUET_EVENT_TYPE_LABELS,
   BANQUET_STATUS_LABELS,
 } from "@/lib/labels";
+import { banquetRoomLabel } from "@/lib/banquet-room";
 
 function csvField(value: string | number): string {
   const str = String(value);
@@ -92,7 +93,7 @@ export async function GET(req: NextRequest) {
     const paid = sumPaid(b.payment?.entries ?? []);
     csv += csvRow([
       "ห้องจัดเลี้ยง",
-      b.resource.name,
+      banquetRoomLabel(b),
       b.customerName,
       b.phone ?? "",
       `${toDateOnlyString(b.eventDate)} ${formatTime(b.startTime)}`,
